@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TerraRoad AI | Automated Road Extraction</title>
+    <link rel="stylesheet" href="/frontend/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+    <div class="background-glow"></div>
+    
+    <header>
+        <div class="logo">
+            <span class="neon-text">Terra</span>Road AI
+        </div>
+        <nav>
+            <ul>
+                <li><a href="#home">Home</a></li>
+                <li><a href="#process">Technology</a></li>
+                <li><a href="#demo" class="cta-btn">Live Demo</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section id="hero">
+            <h1>Automated <span class="gradient-text">Road Extraction</span></h1>
+            <p>High-precision satellite imagery analysis using SVM & XGBoost architectures.</p>
+        </section>
+
+        <section id="demo">
+            <div class="mode-switch">
+                <button class="mode-btn active" onclick="switchMode('upload')">Upload File</button>
+                <button class="mode-btn" onclick="switchMode('map')">Live Satellite Map</button>
+            </div>
+
+            <div id="map-container" class="hidden">
+                <div id="map" style="height: 400px; border-radius: 15px; margin-bottom: 20px; border: 2px solid rgba(0, 242, 255, 0.3);"></div>
+                <div class="map-controls">
+                    <button class="btn-primary neon-glow" onclick="analyzeMap()">Analyze Current View</button>
+                </div>
+            </div>
+
+            <div id="upload-mode-container">
+                <div class="gallery-container">
+                    <h4>No image? Try a sample:</h4>
+                    <div class="gallery-grid">
+                        <img src="/frontend/samples/sample1.png" class="sample-thumb" onclick="testSample('/frontend/samples/sample1.png')" title="Suburban Area">
+                        <img src="/frontend/samples/sample2.png" class="sample-thumb" onclick="testSample('/frontend/samples/sample2.png')" title="Dense Urban">
+                        <img src="/frontend/samples/sample3.png" class="sample-thumb" onclick="testSample('/frontend/samples/sample3.png')" title="Rural Road">
+                        <img src="/frontend/samples/sample_flood.png" class="sample-thumb" onclick="testSample('/frontend/samples/sample_flood.png')" title="Flooded Road">
+                        <img src="/frontend/samples/sample_damage.png" class="sample-thumb" onclick="testSample('/frontend/samples/sample_damage.png')" title="Damaged Road">
+                        <img src="/frontend/samples/sample_flood2.png" class="sample-thumb" onclick="testSample('/frontend/samples/sample_flood2.png')" title="Severe Rural Flood">
+                        <img src="/frontend/samples/sample_damage2.png" class="sample-thumb" onclick="testSample('/frontend/samples/sample_damage2.png')" title="City Potholes">
+                    </div>
+                </div>
+
+                <div class="upload-container" id="drop-zone">
+                    <input type="file" id="file-input" hidden accept="image/*">
+                    <div class="upload-content">
+                        <div class="icon">🛰️</div>
+                        <h3>Upload Satellite Image</h3>
+                        <p>Drag and drop or click to browse</p>
+                        <button class="btn-primary" onclick="document.getElementById('file-input').click()">Choose File</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="results-section" class="hidden">
+                <div class="comparison-grid">
+                    <div class="image-card">
+                        <h4>Original Imagery</h4>
+                        <div class="img-wrapper">
+                            <img id="original-preview" src="" alt="Original">
+                        </div>
+                    </div>
+                    <div class="image-card">
+                        <h4>Road Safety Analysis</h4>
+                        <div class="img-wrapper neon-border">
+                            <img id="mask-preview" src="" alt="Safety Map">
+                            <div class="loader hidden" id="extraction-loader"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="safety-dashboard">
+                    <h3>Safety & Structural Assessment</h3>
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <span class="m-label">Overall Safety</span>
+                            <span class="m-value" id="score-val">--</span>
+                        </div>
+                        <div class="metric-card neon-magenta">
+                            <span class="m-label">Damage Detected</span>
+                            <span class="m-value" id="damage-val">--</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="m-label">Damage Severity</span>
+                            <span class="m-value" id="severity-val">--</span>
+                        </div>
+                        <div class="metric-card neon-cyan">
+                            <span class="m-label">Flood Detected</span>
+                            <span class="m-value" id="flood-val">--</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="m-label">Flood Severity</span>
+                            <span class="m-value" id="flood-severity-val">--</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="m-label">Hazard Level</span>
+                            <span class="m-value" id="hazard-val">--</span>
+                        </div>
+                        <div class="metric-card highlight-gold">
+                            <span class="m-label">Est. Repair Cost</span>
+                            <span class="m-value" id="cost-val">--</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="m-label">Asphalt Required</span>
+                            <span class="m-value" id="material-val">--</span>
+                        </div>
+                    </div>
+                    <div class="safety-legend">
+                        <span class="legend-item"><i class="dot safe"></i> Healthy Road</span>
+                        <span class="legend-item"><i class="dot hazard"></i> Damaged Road</span>
+                        <span class="legend-item"><i class="dot flood"></i> Flooded Road</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 TerraRoad AI. Powered by Advanced Agentic Coding.</p>
+    </footer>
+
+    <script src="/frontend/script.js"></script>
+</body>
+</html>
